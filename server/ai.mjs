@@ -1,10 +1,10 @@
 /** Claude for text, a local bge-m3 for embeddings. */
 import Anthropic from '@anthropic-ai/sdk';
 
-const MODEL = process.env.CLAUDE_MODEL || 'claude-opus-5-6';
+const MODEL = process.env.CLAUDE_MODEL || 'claude-haiku-5-5';
 const DAILY_USD = Number(process.env.CLAUDE_DAILY_USD || 3);
 /** $ per million tokens: input, output. An unlisted model is counted at the dearest rate, so the cap still holds. */
-const PRICES = { 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10], 'claude-haiku-5-5': [0.5, 2.5] };
+const PRICES = { 'claude-opus-5-6': [4, 20], 'claude-sonnet-5-6': [2, 10], 'claude-haiku-5-5': [0.1, 0.5] };
 const client = process.env.ANTHROPIC_API_KEY ? new Anthropic({ timeout: 45_000, maxRetries: 1 }) : null;
 
 export function createAi(db, api = client) {
@@ -26,8 +26,9 @@ export function createAi(db, api = client) {
       messages,
     });
     const u = response.usage;
-    const [inRate, outRate] = PRICES[MODEL] ?? [10, 50];
     const input = u.input_tokens + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0);
+    // Haiku 5.5 costs five times as much past 100K tokens of input (a long PDF).
+    const [inRate, outRate] = MODEL === 'claude-haiku-5-5' && input > 100_000 ? [0.5, 2.5] : PRICES[MODEL] ?? [10, 50];
     add.run(today(), (input * inRate + u.output_tokens * outRate) / 1e6);
     if (response.stop_reason === 'refusal') throw new Error('refused');
     const text = response.content.filter((b) => b.type === 'text').map((b) => b.text).join('').trim();
