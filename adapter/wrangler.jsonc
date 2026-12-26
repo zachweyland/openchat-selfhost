@@ -1,0 +1,161 @@
+{
+  "name": "openchat",
+  "main": "./entry.ts",
+  "compatibility_date": "2026-10-30",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": "../.assets",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application",
+    "run_worker_first": [
+      "/api/*",
+      "/health",
+      "/health/*",
+      "/.well-known/*",
+      "/__scheduled",
+      "/help/*",
+      "/help-assets/*"
+    ]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "openchat",
+      "database_id": "openchat",
+      "migrations_dir": "../../../packages/database/migrations"
+    }
+  ],
+  "r2_buckets": [
+    {
+      "binding": "ATTACHMENTS",
+      "bucket_name": "oc-local-attachments"
+    }
+  ],
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "WORKSPACE_HUB",
+        "class_name": "WorkspaceHub"
+      },
+      {
+        "name": "CONVERSATION_ROOM",
+        "class_name": "ConversationRoom"
+      },
+      {
+        "name": "AUTH_GUARD",
+        "class_name": "AuthGuard"
+      },
+      {
+        "name": "SITE_VISITORS",
+        "class_name": "SiteVisitors"
+      }
+    ],
+    "code_update_strategy": {
+      "mode": "deferred",
+      "max_delay": 3600
+    }
+  },
+  "exports": {
+    "WorkspaceHub": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "ConversationRoom": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "AuthGuard": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    },
+    "SiteVisitors": {
+      "type": "durable-object",
+      "storage": "sqlite"
+    }
+  },
+  "queues": {
+    "producers": [
+      {
+        "binding": "NOTIFICATIONS_QUEUE",
+        "queue": "oc-local-notifications"
+      },
+      {
+        "binding": "EMAIL_QUEUE",
+        "queue": "oc-local-email"
+      },
+      {
+        "binding": "JOBS_QUEUE",
+        "queue": "oc-local-jobs"
+      },
+      {
+        "binding": "ASSISTANT_QUEUE",
+        "queue": "oc-local-assistant"
+      }
+    ],
+    "consumers": [
+      {
+        "queue": "oc-local-notifications",
+        "max_batch_size": 25,
+        "max_batch_timeout": 1,
+        "max_retries": 8,
+        "max_concurrency": 20,
+        "dead_letter_queue": "oc-local-notifications-dlq"
+      },
+      {
+        "queue": "oc-local-email",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 8,
+        "max_concurrency": 5,
+        "dead_letter_queue": "oc-local-email-dlq"
+      },
+      {
+        "queue": "oc-local-jobs",
+        "max_batch_size": 10,
+        "max_batch_timeout": 5,
+        "max_retries": 5,
+        "max_concurrency": 10,
+        "dead_letter_queue": "oc-local-jobs-dlq"
+      },
+      {
+        "queue": "oc-local-notifications-dlq",
+        "max_batch_size": 25,
+        "max_batch_timeout": 30,
+        "max_retries": 3,
+        "max_concurrency": 1
+      },
+      {
+        "queue": "oc-local-email-dlq",
+        "max_batch_size": 25,
+        "max_batch_timeout": 30,
+        "max_retries": 3,
+        "max_concurrency": 1
+      },
+      {
+        "queue": "oc-local-jobs-dlq",
+        "max_batch_size": 25,
+        "max_batch_timeout": 30,
+        "max_retries": 3,
+        "max_concurrency": 1
+      },
+      {
+        "queue": "oc-local-assistant",
+        "max_batch_size": 1,
+        "max_batch_timeout": 0,
+        "max_retries": 3,
+        "max_concurrency": 5,
+        "dead_letter_queue": "oc-local-assistant-dlq"
+      },
+      {
+        "queue": "oc-local-assistant-dlq",
+        "max_batch_size": 25,
+        "max_batch_timeout": 30,
+        "max_retries": 3,
+        "max_concurrency": 1
+      }
+    ]
+  }
+}

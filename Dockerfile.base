@@ -1,0 +1,11 @@
+FROM node:24-bookworm AS src
+ARG OPENCHAT_TAG=v1.19.9
+RUN npm i -g pnpm@12.10.1
+RUN mkdir /app && chown node:node /app
+USER node
+WORKDIR /app
+ENV CI=1 WRANGLER_SEND_METRICS=false TURBO_TELEMETRY_DISABLED=1
+RUN git clone -q --depth 1 --branch ${OPENCHAT_TAG} https://github.com/OpenChatRun/OpenChat.git . \
+ && pnpm install --frozen-lockfile \
+ && pnpm --filter @openchat/dashboard build && pnpm --filter @openchat/widget build \
+ && cd services/api && node scripts/collect-assets.mjs

@@ -1,0 +1,38 @@
+# OpenChat without Cloudflare's platform. See README.md.
+# No published ports: a reverse proxy reaches openchat:8787 on proxy.
+services:
+  openchat:
+    build: .
+    image: local/openchat:latest
+    container_name: openchat
+    hostname: openchat
+    env_file: .env
+    environment:
+      TZ: America/New_York
+      EMBED_URL: http://openchat-embed:8080
+    volumes: ["./data:/data"]
+    networks: [proxy, internal]
+    tmpfs: ["/tmp:size=256m,uid=1000"]
+    mem_limit: 1500m
+    cpus: 4
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1),()=>process.exit(1))"]
+      interval: 60s
+      start_period: 60s
+    restart: unless-stopped
+  openchat-embed:
+    image: ghcr.io/ggml-org/llama.cpp:server
+    container_name: openchat-embed
+    command: ["-m", "/models/bge-m3.gguf", "--embedding", "--pooling", "cls", "-c", "8192", "-b", "8192", "-ub", "8192", "-np", "1", "-t", "4", "--host", "0.0.0.0", "--port", "8080"]
+    volumes: ["./models:/models:ro"]
+    networks: [internal]
+    mem_limit: 2g
+    cpus: 4
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+networks:
+  proxy: { external: true }
+  internal: { name: openchat_internal, internal: true }
